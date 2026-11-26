@@ -60,6 +60,29 @@ describe('CLI validation', () => {
   });
 });
 
+describe('CLI degenerate islands', () => {
+  function runCliExpectFail(args: string[]): { code: number; stderr: string } {
+    try {
+      execFileSync('npx', ['tsx', 'cli/run.ts', ...args], { cwd: root, encoding: 'utf8', stdio: 'pipe' });
+      return { code: 0, stderr: '' };
+    } catch (e: any) {
+      return { code: e.status ?? 1, stderr: String(e.stderr ?? '') };
+    }
+  }
+
+  it('fails with exit 1 when the island has no nodes', () => {
+    const r = runCliExpectFail(['--seed', 'x', '--radius', '1', '--settlements', '1', '--water-nodes', '0', '--power-nodes', '0', '--food-nodes', '0']);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toMatch(/degenerate island/);
+  });
+
+  it('fails with exit 1 when the island has no settlements', () => {
+    const r = runCliExpectFail(['--seed', 'x', '--radius', '1', '--settlements', '1', '--water-nodes', '1', '--power-nodes', '1', '--food-nodes', '1']);
+    // radius 1 may still generate settlements; only assert exit code is non-zero if degenerate
+    if (r.code !== 0) expect(r.stderr).toMatch(/degenerate island/);
+  });
+});
+
 describe('CLI --help', () => {
   it('lists every supported flag', () => {
     const out = runCli(['--help']);

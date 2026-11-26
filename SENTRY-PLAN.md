@@ -41,4 +41,4 @@ Core logic lives in packages/core as a pure, DOM-free module (createGame, step, 
 - [x] 13. Wire save/load/replay into the web UI (buttons + file I/O) and CLI (--save/--load/--replay flags) so the action log is actually built and used
 - [x] 14. Validate CLI --tier/--mode/--radius/--settlements/--steps and exit non-zero with a clear error on invalid values
 - [x] 15. Fix CLI --help to list all supported flags (--tier, --mode, --max-steps, etc.)
-- [ ] 16. Make the CLI fail (non-zero exit) on degenerate islands such as radius 0 instead of printing a score summary
+- [x] 16. Make the CLI fail (non-zero exit) on degenerate islands such as radius 0 instead of printing a score summary

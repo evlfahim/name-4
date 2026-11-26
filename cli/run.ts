@@ -152,8 +152,18 @@ function autoRoutes(state: GameState): RouteCommand[] {
   return cmds;
 }
 
+function assertPlayable(state: GameState): void {
+  const settlements = state.island.settlements.length;
+  const nodes = state.island.nodes.length;
+  if (settlements === 0 || nodes === 0) {
+    console.error(`Error: degenerate island — ${settlements} settlements, ${nodes} nodes. Increase --radius/--settlements/--*-nodes.`);
+    process.exit(1);
+  }
+}
+
 function runGame(seed: string | number, options: GameOptions, steps: number): { state: GameState; actionLog: Action[] } {
   let state = initGame(seed, { ...options, maxSteps: Math.max(options.maxSteps ?? 100, steps) });
+  assertPlayable(state);
   const actionLog: Action[] = [];
   for (const cmd of autoRoutes(state)) {
     const { state: next, result } = applyRoute(state, cmd);
@@ -247,11 +257,6 @@ function main() {
   }
 
   const { state, actionLog } = runGame(args.seed, args.options, args.steps);
-
-  if (state.island.settlements.length === 0 || state.island.nodes.length === 0) {
-    console.error(`Error: degenerate island — ${state.island.settlements.length} settlements, ${state.island.nodes.length} nodes. Increase --radius/--settlements/--*-nodes.`);
-    process.exit(1);
-  }
 
   const summary = summarize(state);
 
