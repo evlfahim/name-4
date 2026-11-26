@@ -26,6 +26,7 @@
     "packages/core/src",
     "packages/core/test",
     "src/web",
+    "cli",
     "vite.config.ts"
   ]
 }

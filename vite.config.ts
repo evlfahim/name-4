@@ -13,6 +13,6 @@ export default defineConfig({
     root: fileURLToPath(new URL('.', import.meta.url)),
     globals: true,
     environment: 'node',
-    include: ['packages/core/test/**/*.test.ts', 'src/web/**/*.test.ts'],
+    include: ['packages/core/test/**/*.test.ts', 'src/web/**/*.test.ts', 'cli/**/*.test.ts'],
   },
 });
