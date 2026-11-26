@@ -24,3 +24,6 @@ export type { Hex } from './hex';
 export function createGame(): { version: string } {
   return { version: CORE_VERSION };
 }
+
+export { generateIsland } from './island';
+export type { Island, IslandTile, IslandOptions, ResourceNode, Settlement, Terrain, NodeType } from './island';
