@@ -1,9 +1,10 @@
 import {
   initGame, applyRoute, removeRoute, stepGame, gameScore,
   resolveOptions, scoreBreakdown,
+  serializeSave, deserializeSave, loadGame, verifyReplay,
   hexToPixel, hexFromPixel, hexLine, hexKey,
   type GameState, type Hex, type IslandTile, type ResourceNode, type Settlement,
-  type DifficultyTier, type ChallengeMode,
+  type DifficultyTier, type ChallengeMode, type Action,
 } from '@core/index';
 
 const TERRAIN_COLORS: Record<string, string> = {
@@ -23,6 +24,7 @@ const stepLabel = document.getElementById('step-label')!;
 const hint = document.getElementById('hint')!;
 
 let state: GameState = initGame('demo');
+let actionLog: Action[] = [];
 let selected: { kind: 'tile' | 'node' | 'settlement'; id?: string; q?: number; r?: number } | null = null;
 let drag: { nodeId: string; from: Hex; to: Hex | null } | null = null;
 let autoTimer: number | null = null;
@@ -306,6 +308,7 @@ canvas.addEventListener('pointerup', (e) => {
     const { state: next, result } = applyRoute(state, { nodeId: node.id, settlementId: settle.id, path, capacity });
     if (result.ok) {
       state = next;
+      actionLog.push({ type: 'route', cmd: { nodeId: node.id, settlementId: settle.id, path, capacity } });
       hint.textContent = `Routed ${nodeType}: ${node.id} -> ${settle.id}`;
     } else {
       hint.textContent = `Route rejected: ${result.errors.join('; ')}`;
@@ -346,6 +349,7 @@ canvas.addEventListener('keydown', (e) => {
 document.getElementById('step')!.addEventListener('click', () => {
   const out = stepGame(state);
   state = out.state;
+  actionLog.push({ type: 'step' });
   draw();
 });
 
@@ -360,6 +364,7 @@ autoBtn.addEventListener('click', () => {
       if (state.over) { autoBtn.click(); return; }
       const out = stepGame(state);
       state = out.state;
+      actionLog.push({ type: 'step' });
       draw();
     }, 600);
   }
@@ -371,6 +376,7 @@ document.getElementById('new-game')!.addEventListener('click', () => {
   const mode = (document.getElementById('mode') as HTMLSelectElement).value as ChallengeMode;
   if (autoTimer !== null) { window.clearInterval(autoTimer); autoTimer = null; autoBtn.setAttribute('aria-pressed', 'false'); }
   state = initGame(seed, resolveOptions(tier, mode));
+  actionLog = [];
   selected = null; drag = null;
   hint.textContent = 'Drag from a resource node to a settlement to route.';
   draw();
@@ -382,9 +388,73 @@ canvas.addEventListener('contextmenu', (e) => {
   const node = nodeAt(h);
   if (node) {
     for (const r of [...state.routes]) {
-      if (r.nodeId === node.id) state = removeRoute(state, r.id);
+      if (r.nodeId === node.id) {
+        state = removeRoute(state, r.id);
+        actionLog.push({ type: 'remove', routeId: r.id });
+      }
     }
     draw();
+  }
+});
+
+// --- save / load / replay ---
+function downloadFile(name: string, text: string) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('save')!.addEventListener('click', () => {
+  const json = serializeSave(state, actionLog);
+  const v = verifyReplay(json);
+  if (!v.ok) { hint.textContent = `Save failed: ${v.reason}`; return; }
+  downloadFile(`hexdrift-${state.seed}-step${state.step}.json`, json);
+  hint.textContent = `Saved ${actionLog.length} actions (replay verified).`;
+});
+
+document.getElementById('load')!.addEventListener('click', () => {
+  (document.getElementById('load-file') as HTMLInputElement).click();
+});
+
+document.getElementById('load-file')!.addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = deserializeSave(text);
+    const loaded = loadGame(text);
+    if (autoTimer !== null) { window.clearInterval(autoTimer); autoTimer = null; autoBtn.setAttribute('aria-pressed', 'false'); }
+    state = loaded;
+    actionLog = parsed.actionLog.map((a) => ({ ...a }));
+    selected = null; drag = null;
+    hint.textContent = `Loaded save (${actionLog.length} actions, step ${state.step}).`;
+    draw();
+  } catch (err) {
+    hint.textContent = `Load failed: ${err instanceof Error ? err.message : String(err)}`;
+  } finally {
+    input.value = '';
+  }
+});
+
+document.getElementById('replay')!.addEventListener('click', () => {
+  (document.getElementById('replay-file') as HTMLInputElement).click();
+});
+
+document.getElementById('replay-file')!.addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const v = verifyReplay(text);
+    hint.textContent = v.ok ? 'Replay verified: action log reproduces the saved snapshot.' : `Replay FAILED: ${v.reason}`;
+  } catch (err) {
+    hint.textContent = `Replay failed: ${err instanceof Error ? err.message : String(err)}`;
+  } finally {
+    input.value = '';
   }
 });
 
