@@ -26,25 +26,41 @@ let state: GameState = initGame('demo');
 let selected: { kind: 'tile' | 'node' | 'settlement'; id?: string; q?: number; r?: number } | null = null;
 let drag: { nodeId: string; from: Hex; to: Hex | null } | null = null;
 let autoTimer: number | null = null;
+let drawQueued = false;
 
 const HEX_SIZE = 26;
 
-function islandBounds(s: GameState) {
+// --- derived caches (rebuilt per state change) ---
+let cache: {
+  bounds: { minX: number; minY: number; maxX: number; maxY: number };
+  nodeByKey: Map<string, ResourceNode>;
+  settlementByKey: Map<string, Settlement>;
+  stockById: Map<string, { water: number; power: number; food: number }>;
+} | null = null;
+
+function rebuildCache() {
+  const tiles = state.island.tiles;
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const t of s.island.tiles) {
+  for (const t of tiles) {
     const p = hexToPixel(t, HEX_SIZE);
-    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
   }
-  return { minX, minY, maxX, maxY };
+  const nodeByKey = new Map<string, ResourceNode>();
+  for (const n of state.island.nodes) nodeByKey.set(hexKey(n), n);
+  const settlementByKey = new Map<string, Settlement>();
+  for (const s of state.island.settlements) settlementByKey.set(hexKey(s), s);
+  const stockById = new Map<string, { water: number; power: number; food: number }>();
+  for (const st of state.stocks) stockById.set(st.settlementId, st);
+  cache = { bounds: { minX, minY, maxX, maxY }, nodeByKey, settlementByKey, stockById };
 }
 
 function setupCanvas() {
-  const b = islandBounds(state);
+  const b = cache!.bounds;
   const w = b.maxX - b.minX + HEX_SIZE * 2.4;
   const h = b.maxY - b.minY + HEX_SIZE * 2.4;
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = w * dpr; canvas.height = h * dpr;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { ox: -b.minX + HEX_SIZE * 1.2, oy: -b.minY + HEX_SIZE * 1.2 };
@@ -61,6 +77,7 @@ function drawHex(c: CanvasRenderingContext2D, x: number, y: number, size: number
 }
 
 function draw() {
+  rebuildCache();
   const { ox, oy } = setupCanvas();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#0a0f18';
@@ -68,8 +85,7 @@ function draw() {
 
   for (const t of state.island.tiles) {
     const p = hexToPixel(t, HEX_SIZE);
-    const x = p.x + ox, y = p.y + oy;
-    drawHex(ctx, x, y, HEX_SIZE - 1);
+    drawHex(ctx, p.x + ox, p.y + oy, HEX_SIZE - 1);
     ctx.fillStyle = TERRAIN_COLORS[t.terrain] || '#333';
     ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.25)';
@@ -77,15 +93,14 @@ function draw() {
     ctx.stroke();
   }
 
-  // routes
+  // routes (lookup node color via cache)
   for (const r of state.routes) {
+    const node = state.island.nodes.find((n) => n.id === r.nodeId);
     ctx.beginPath();
     r.path.forEach((h, i) => {
       const p = hexToPixel(h, HEX_SIZE);
-      const x = p.x + ox, y = p.y + oy;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (i === 0) ctx.moveTo(p.x + ox, p.y + oy); else ctx.lineTo(p.x + ox, p.y + oy);
     });
-    const node = state.island.nodes.find((n) => n.id === r.nodeId);
     ctx.strokeStyle = (node && NODE_COLORS[node.type]) || '#fff';
     ctx.lineWidth = 3;
     ctx.globalAlpha = 0.85;
@@ -93,16 +108,14 @@ function draw() {
     ctx.globalAlpha = 1;
   }
 
-  // drag preview
   if (drag && drag.to) {
-    const node = drag ? state.island.nodes.find((n) => n.id === drag!.nodeId) : undefined;
+    const node = state.island.nodes.find((n) => n.id === drag!.nodeId);
     if (node) {
       const path = hexLine({ q: node.q, r: node.r }, drag.to);
       ctx.beginPath();
       path.forEach((h, i) => {
         const p = hexToPixel(h, HEX_SIZE);
-        const x = p.x + ox, y = p.y + oy;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (i === 0) ctx.moveTo(p.x + ox, p.y + oy); else ctx.lineTo(p.x + ox, p.y + oy);
       });
       ctx.strokeStyle = '#ffffff';
       ctx.setLineDash([6, 5]);
@@ -112,7 +125,6 @@ function draw() {
     }
   }
 
-  // nodes
   for (const n of state.island.nodes) {
     const p = hexToPixel(n, HEX_SIZE);
     const x = p.x + ox, y = p.y + oy;
@@ -123,11 +135,10 @@ function draw() {
     ctx.fillText((n.type[0] || '?').toUpperCase(), x, y + 0.5);
   }
 
-  // settlements
   for (const s of state.island.settlements) {
     const p = hexToPixel(s, HEX_SIZE);
     const x = p.x + ox, y = p.y + oy;
-    const stock = state.stocks.find((st) => st.settlementId === s.id);
+    const stock = cache!.stockById.get(s.id);
     const shortage = state.lastShortages[s.id];
     const low = stock ? Math.min(stock.water, stock.power, stock.food) : 0;
     ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2);
@@ -138,22 +149,27 @@ function draw() {
     ctx.fillText(String(s.population), x, y + 0.5);
   }
 
-  // selection ring
   if (selected?.kind === 'tile' && selected.q !== undefined) {
     const p = hexToPixel({ q: selected.q, r: selected.r! }, HEX_SIZE);
     drawHex(ctx, p.x + ox, p.y + oy, HEX_SIZE - 2);
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
   }
 
-  drawMinimap(ox, oy);
+  drawMinimap();
   renderPanels();
 }
 
-function drawMinimap(ox: number, oy: number) {
+function scheduleDraw() {
+  if (drawQueued) return;
+  drawQueued = true;
+  requestAnimationFrame(() => { drawQueued = false; draw(); });
+}
+
+function drawMinimap() {
   const mw = minimap.width, mh = minimap.height;
   mctx.clearRect(0, 0, mw, mh);
   mctx.fillStyle = '#0a0f18'; mctx.fillRect(0, 0, mw, mh);
-  const b = islandBounds(state);
+  const b = cache!.bounds;
   const bw = b.maxX - b.minX + 1, bh = b.maxY - b.minY + 1;
   const scale = Math.min((mw - 8) / bw, (mh - 8) / bh);
   const offX = (mw - bw * scale) / 2 - b.minX * scale;
@@ -207,7 +223,7 @@ function renderPanels() {
       <div class="kv"><span>Pos</span><span>${n.q},${n.r}</span></div>`;
   } else if (selected?.kind === 'settlement') {
     const s = state.island.settlements.find((x) => x.id === selected!.id)!;
-    const stock = state.stocks.find((st) => st.settlementId === s.id);
+    const stock = cache!.stockById.get(s.id);
     const dem = state.demands[s.id];
     const short = state.lastShortages[s.id];
     const decay = state.survival.decay[s.id] ?? 0;
@@ -222,8 +238,8 @@ function renderPanels() {
   } else if (selected?.kind === 'tile') {
     const t = state.island.tileMap[hexKey({ q: selected.q!, r: selected.r! })];
     if (t) {
-      const node = state.island.nodes.find((n) => n.q === t.q && n.r === t.r);
-      const settle = state.island.settlements.find((s) => s.q === t.q && s.r === t.r);
+      const node = cache!.nodeByKey.get(hexKey(t));
+      const settle = cache!.settlementByKey.get(hexKey(t));
       inspector.innerHTML = `
         <div class="kv"><span>Tile</span><span>${t.q},${t.r}</span></div>
         <div class="kv"><span>Terrain</span><span>${t.terrain}</span></div>
@@ -245,21 +261,17 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
-function canvasPos(e: PointerEvent) {
+function canvasPos(e: PointerEvent | KeyboardEvent) {
   const rect = canvas.getBoundingClientRect();
-  const b = islandBounds(state);
+  const b = cache!.bounds;
   const ox = -b.minX + HEX_SIZE * 1.2, oy = -b.minY + HEX_SIZE * 1.2;
-  const x = (e.clientX - rect.left) - ox;
-  const y = (e.clientY - rect.top) - oy;
+  const x = (e as PointerEvent).clientX - rect.left - ox;
+  const y = (e as PointerEvent).clientY - rect.top - oy;
   return hexFromPixel(x, y, HEX_SIZE);
 }
 
-function nodeAt(h: Hex) {
-  return state.island.nodes.find((n) => n.q === h.q && n.r === h.r);
-}
-function settlementAt(h: Hex) {
-  return state.island.settlements.find((s) => s.q === h.q && s.r === h.r);
-}
+function nodeAt(h: Hex) { return cache!.nodeByKey.get(hexKey(h)); }
+function settlementAt(h: Hex) { return cache!.settlementByKey.get(hexKey(h)); }
 
 canvas.addEventListener('pointerdown', (e) => {
   const h = canvasPos(e);
@@ -268,6 +280,7 @@ canvas.addEventListener('pointerdown', (e) => {
     drag = { nodeId: node.id, from: { q: node.q, r: node.r }, to: null };
     hint.textContent = 'Drag to a settlement, release to route.';
     canvas.setPointerCapture(e.pointerId);
+    canvas.focus();
     return;
   }
   const settle = settlementAt(h);
@@ -278,7 +291,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!drag) return;
   drag.to = canvasPos(e);
-  draw();
+  scheduleDraw();
 });
 
 canvas.addEventListener('pointerup', (e) => {
@@ -302,6 +315,32 @@ canvas.addEventListener('pointerup', (e) => {
   }
   drag = null;
   draw();
+});
+
+// Keyboard navigation: arrow keys move selection across the island.
+canvas.addEventListener('keydown', (e) => {
+  const dirs: Record<string, Hex> = {
+    ArrowRight: { q: 1, r: 0 }, ArrowLeft: { q: -1, r: 0 },
+    ArrowDown: { q: 0, r: 1 }, ArrowUp: { q: 0, r: -1 },
+    ArrowUpRight: { q: 1, r: -1 }, ArrowDownLeft: { q: -1, r: 1 },
+  };
+  const d = dirs[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const cur = selected?.kind === 'tile' ? { q: selected.q!, r: selected.r! }
+    : selected?.kind === 'node' ? (() => { const n = state.island.nodes.find((x) => x.id === selected!.id)!; return { q: n.q, r: n.r }; })()
+    : selected?.kind === 'settlement' ? (() => { const s = state.island.settlements.find((x) => x.id === selected!.id)!; return { q: s.q, r: s.r }; })()
+    : null;
+  const start = cur ?? { q: 0, r: 0 };
+  const next = { q: start.q + d.q, r: start.r + d.r };
+  if (state.island.tileMap[hexKey(next)]) {
+    const node = nodeAt(next);
+    const settle = settlementAt(next);
+    if (node) selected = { kind: 'node', id: node.id };
+    else if (settle) selected = { kind: 'settlement', id: settle.id };
+    else selected = { kind: 'tile', q: next.q, r: next.r };
+    draw();
+  }
 });
 
 document.getElementById('step')!.addEventListener('click', () => {
@@ -337,7 +376,6 @@ document.getElementById('new-game')!.addEventListener('click', () => {
   draw();
 });
 
-// remove route: click on a route's settlement? Keep simple: right-click a node removes its routes.
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const h = canvasPos(e);
@@ -350,5 +388,5 @@ canvas.addEventListener('contextmenu', (e) => {
   }
 });
 
-window.addEventListener('resize', draw);
+window.addEventListener('resize', scheduleDraw);
 draw();
