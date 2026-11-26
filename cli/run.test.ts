@@ -21,3 +21,41 @@ describe('CLI', () => {
     expect(out).toContain('Determinism check: PASS');
   });
 });
+
+describe('CLI validation', () => {
+  function runCliExpectFail(args: string[]): { code: number; stderr: string } {
+    try {
+      execFileSync('npx', ['tsx', 'cli/run.ts', ...args], { cwd: root, encoding: 'utf8', stdio: 'pipe' });
+      return { code: 0, stderr: '' };
+    } catch (e: any) {
+      return { code: e.status ?? 1, stderr: String(e.stderr ?? '') };
+    }
+  }
+
+  it.each([
+    ['--tier', 'bogus'],
+    ['--mode', 'bogus'],
+    ['--radius', '0'],
+    ['--radius', '-2'],
+    ['--radius', '1.5'],
+    ['--settlements', '0'],
+    ['--settlements', 'abc'],
+    ['--steps', '-1'],
+    ['--steps', '1.5'],
+    ['--steps', 'abc'],
+    ['--max-steps', '0'],
+    ['--water-nodes', '-1'],
+    ['--power-nodes', '1.5'],
+    ['--food-nodes', 'x'],
+    ['--bogus-flag'],
+  ])('rejects %s with non-zero exit', (...args) => {
+    const r = runCliExpectFail(['--seed', 'x', ...args]);
+    expect(r.code).not.toBe(0);
+    expect(r.stderr).toMatch(/Error:/);
+  });
+
+  it('accepts valid values', () => {
+    const out = runCli(['--seed', 'ok', '--steps', '3', '--radius', '3', '--settlements', '2', '--tier', 'easy', '--mode', 'standard']);
+    expect(out).toContain('HexDrift run');
+  });
+});
