@@ -27,3 +27,20 @@ export function createGame(): { version: string } {
 
 export { generateIsland } from './island';
 export type { Island, IslandTile, IslandOptions, ResourceNode, Settlement, Terrain, NodeType } from './island';
+
+export {
+  RESOURCE_TYPES,
+  TERRAIN_LOSS,
+  routeLossFraction,
+  validateRoute,
+  computeFlow,
+  stepFlow,
+} from './flow';
+export type {
+  ResourceType,
+  Route,
+  FlowResult,
+  SettlementStock,
+  SettlementDemand,
+  StepResult,
+} from './flow';
