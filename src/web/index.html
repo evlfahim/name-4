@@ -4,9 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HexDrift</title>
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <header>
+      <h1>HexDrift</h1>
+      <div class="controls">
+        <label>Seed <input id="seed" type="text" value="demo" /></label>
+        <button id="new-game">New Island</button>
+        <button id="step">Step</button>
+        <button id="auto" aria-pressed="false">Auto</button>
+        <span id="step-label">Step 0</span>
+      </div>
+    </header>
+    <main>
+      <section class="board">
+        <canvas id="board"></canvas>
+        <div id="hint">Drag from a resource node to a settlement to route.</div>
+      </section>
+      <aside>
+        <div class="panel" id="inspector"><h2>Inspector</h2><div id="inspector-body">Click a tile.</div></div>
+        <div class="panel"><h2>Minimap</h2><canvas id="minimap" width="220" height="220"></canvas></div>
+        <div class="panel"><h2>Score</h2><div id="score"></div></div>
+        <div class="panel grow"><h2>Event Log</h2><ul id="events"></ul></div>
+      </aside>
+    </main>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
