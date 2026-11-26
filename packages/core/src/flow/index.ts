@@ -119,8 +119,11 @@ export function stepFlow(
   routes: Route[],
   stocks: SettlementStock[],
   demands: Record<string, SettlementDemand>,
+  nodeMultipliers: Partial<Record<ResourceType, number>> = {},
 ): StepResult {
-  const nodeAmounts = new Map(island.nodes.map((n) => [n.id, n.amount]));
+  const nodeAmounts = new Map(
+    island.nodes.map((n) => [n.id, n.amount * (nodeMultipliers[n.type] ?? 1)]),
+  );
   const flows: FlowResult[] = [];
   const stockMap = new Map(stocks.map((s) => [s.settlementId, { ...s }]));
   for (const s of island.settlements) {

@@ -39,6 +39,26 @@ export {
 export { createSurvival, stepSurvival } from './survival';
 export type { SurvivalState, SurvivalEvent, SurvivalEventType, SurvivalOptions, SurvivalResult, DroughtState, StormState } from './survival';
 
+export {
+  initGame,
+  addRoute,
+  applyRoute,
+  removeRoute,
+  stepGame,
+  snapshot,
+  restoreGame,
+  gameScore,
+} from './game';
+export type {
+  GameState,
+  GameSnapshot,
+  GameOptions,
+  GameEvent,
+  RouteCommand,
+  RouteResult,
+  StepOutcome,
+} from './game';
+
 export type {
   ResourceType,
   Route,
