@@ -26,7 +26,7 @@ TypeScript + Vite + Vitest (plain web, no paid services); core simulation in a p
 Core logic lives in packages/core as a pure, DOM-free module (createGame, step, route, getState) with no imports from the UI; the web app and a Node CLI both consume it. To wrap as a plugin, expose the core as a small ESM package with a documented API (init/step/route/snapshot), keep all rendering and input in the host app, and ship a manifest describing the API surface — the host can then embed it in a game engine, editor, or workshop tool without forking the simulation.
 
 ## Steps
-- [ ] 1. Set up Vite + TypeScript + Vitest project; add packages/core and src/web folders; add a smoke test and run it
+- [x] 1. Set up Vite + TypeScript + Vitest project; add packages/core and src/web folders; add a smoke test and run it
 - [ ] 2. Implement seeded PRNG and hex-grid model (axial coords, neighbors, distance) with unit tests
 - [ ] 3. Implement procedural island generator (terrain, coast, settlements, resource nodes) with seed-stability tests
 - [ ] 4. Implement resource model and flow simulation (rates, terrain loss, capacity, conservation invariants) with tests

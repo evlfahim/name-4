@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": [
+      "vitest/globals"
+    ],
+    "paths": {
+      "@core/*": [
+        "packages/core/src/*"
+      ]
+    },
+    "baseUrl": "."
+  },
+  "include": [
+    "packages/core/src",
+    "packages/core/test",
+    "src/web",
+    "vite.config.ts"
+  ]
+}
