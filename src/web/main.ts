@@ -1,7 +1,9 @@
 import {
   initGame, applyRoute, removeRoute, stepGame, gameScore,
+  resolveOptions, scoreBreakdown,
   hexToPixel, hexFromPixel, hexLine, hexKey,
   type GameState, type Hex, type IslandTile, type ResourceNode, type Settlement,
+  type DifficultyTier, type ChallengeMode,
 } from '@core/index';
 
 const TERRAIN_COLORS: Record<string, string> = {
@@ -15,6 +17,7 @@ const minimap = document.getElementById('minimap') as HTMLCanvasElement;
 const mctx = minimap.getContext('2d')!;
 const inspector = document.getElementById('inspector-body')!;
 const scoreEl = document.getElementById('score')!;
+const breakdownEl = document.getElementById('breakdown')!;
 const eventsEl = document.getElementById('events')!;
 const stepLabel = document.getElementById('step-label')!;
 const hint = document.getElementById('hint')!;
@@ -182,6 +185,10 @@ function renderPanels() {
     <div class="kv"><span>Shortages</span><span>${sc.shortages.toFixed(1)}</span></div>
     <div class="kv"><span>Drought</span><span>${state.survival.drought.active ? 'active' : '—'}</span></div>
     <div class="kv"><span>Storm</span><span>${state.survival.storm.active ? 'active' : '—'}</span></div>`;
+  const b = scoreBreakdown(state);
+  breakdownEl.innerHTML = `
+    <div class="kv"><span>Grade</span><span>${b.grade} (${b.total.toFixed(1)}/100)</span></div>
+    ${b.components.map((c) => `<div class="kv"><span>${escapeHtml(c.label)}</span><span>${c.value.toFixed(0)} — ${escapeHtml(c.detail)}</span></div>`).join('')}`;
 
   eventsEl.innerHTML = '';
   for (const e of state.events.slice(-40).reverse()) {
@@ -321,8 +328,10 @@ autoBtn.addEventListener('click', () => {
 
 document.getElementById('new-game')!.addEventListener('click', () => {
   const seed = (document.getElementById('seed') as HTMLInputElement).value || 'demo';
+  const tier = (document.getElementById('tier') as HTMLSelectElement).value as DifficultyTier;
+  const mode = (document.getElementById('mode') as HTMLSelectElement).value as ChallengeMode;
   if (autoTimer !== null) { window.clearInterval(autoTimer); autoTimer = null; autoBtn.setAttribute('aria-pressed', 'false'); }
-  state = initGame(seed);
+  state = initGame(seed, resolveOptions(tier, mode));
   selected = null; drag = null;
   hint.textContent = 'Drag from a resource node to a settlement to route.';
   draw();

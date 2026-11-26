@@ -11,6 +11,8 @@
       <h1>HexDrift</h1>
       <div class="controls">
         <label>Seed <input id="seed" type="text" value="demo" /></label>
+        <label>Tier <select id="tier"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="extreme">Extreme</option></select></label>
+        <label>Mode <select id="mode"><option value="standard" selected>Standard</option><option value="drought-only">Drought-only</option><option value="storm-only">Storm-only</option><option value="leaderboard">Leaderboard</option></select></label>
         <button id="new-game">New Island</button>
         <button id="step">Step</button>
         <button id="auto" aria-pressed="false">Auto</button>
@@ -25,7 +27,7 @@
       <aside>
         <div class="panel" id="inspector"><h2>Inspector</h2><div id="inspector-body">Click a tile.</div></div>
         <div class="panel"><h2>Minimap</h2><canvas id="minimap" width="220" height="220"></canvas></div>
-        <div class="panel"><h2>Score</h2><div id="score"></div></div>
+        <div class="panel"><h2>Score</h2><div id="score"></div><div id="breakdown"></div></div>
         <div class="panel grow"><h2>Event Log</h2><ul id="events"></ul></div>
       </aside>
     </main>

@@ -59,6 +59,21 @@ export type {
   StepOutcome,
 } from './game';
 
+export {
+  DIFFICULTY_TIERS,
+  CHALLENGE_MODES,
+  difficultyOptions,
+  applyChallengeMode,
+  resolveOptions,
+  scoreBreakdown,
+} from './difficulty';
+export type {
+  DifficultyTier,
+  ChallengeMode,
+  ScoreComponent,
+  ScoreBreakdown,
+} from './difficulty';
+
 export { serializeSave, deserializeSave, loadGame, replay, verifyReplay, saveAndVerify } from './save';
 export type { Action, SaveFile } from './save';
 

@@ -8,6 +8,10 @@ import {
   stepGame,
   snapshot,
   gameScore,
+  resolveOptions,
+  scoreBreakdown,
+  type DifficultyTier,
+  type ChallengeMode,
   hexLine,
   hexDistance,
   type GameState,
@@ -21,6 +25,8 @@ type CliArgs = {
   options: GameOptions;
   json: boolean;
   check: boolean;
+  tier: DifficultyTier;
+  mode: ChallengeMode;
 };
 
 function parseArgs(argv: string[]): CliArgs {
@@ -30,6 +36,8 @@ function parseArgs(argv: string[]): CliArgs {
     options: {},
     json: false,
     check: false,
+    tier: 'normal',
+    mode: 'standard',
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -43,6 +51,8 @@ function parseArgs(argv: string[]): CliArgs {
       case '--power-nodes': args.options.powerNodes = Number(next()); break;
       case '--food-nodes': args.options.foodNodes = Number(next()); break;
       case '--max-steps': args.options.maxSteps = Number(next()); break;
+      case '--tier': args.tier = (next() ?? 'normal') as DifficultyTier; break;
+      case '--mode': args.mode = (next() ?? 'standard') as ChallengeMode; break;
       case '--json': args.json = true; break;
       case '--check': args.check = true; break;
       case '--help':
@@ -53,6 +63,7 @@ function parseArgs(argv: string[]): CliArgs {
     }
   }
   if (!Number.isFinite(args.steps) || args.steps < 0) { console.error('--steps must be a non-negative number'); process.exit(2); }
+  args.options = resolveOptions(args.tier, args.mode, args.options);
   return args;
 }
 
@@ -111,6 +122,7 @@ function summarize(state: GameState) {
     settlements: state.island.settlements.length,
     nodes: state.island.nodes.length,
     score: { step: score.step, decay: round(score.decay), shortages: round(score.shortages), routes: score.routes },
+    breakdown: (() => { const b = scoreBreakdown(state); return { total: round(b.total), grade: b.grade, components: b.components.map((c) => ({ key: c.key, label: c.label, value: round(c.value), detail: c.detail })) }; })(),
     stocks,
     shortages,
     survival: {
@@ -144,6 +156,8 @@ function main() {
     console.log(`HexDrift run — seed: ${summary.seed}`);
     console.log(`Steps: ${summary.step}${summary.over ? ' (game over)' : ''}  Routes: ${summary.routes}  Settlements: ${summary.settlements}  Nodes: ${summary.nodes}`);
     console.log(`Score: decay=${summary.score.decay} shortages=${summary.score.shortages} routes=${summary.score.routes}`);
+    console.log(`Breakdown: ${summary.breakdown.grade} (${summary.breakdown.total}/100)`);
+    for (const c of summary.breakdown.components) console.log(`  ${c.label}: ${c.value} — ${c.detail}`);
     console.log('\nStocks:');
     for (const s of summary.stocks) console.log(`  ${s.settlementId}: water=${s.water} power=${s.power} food=${s.food}`);
     console.log('\nShortages (last step):');
