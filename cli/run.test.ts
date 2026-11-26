@@ -59,3 +59,11 @@ describe('CLI validation', () => {
     expect(out).toContain('HexDrift run');
   });
 });
+
+describe('CLI --help', () => {
+  it('lists every supported flag', () => {
+    const out = runCli(['--help']);
+    const flags = ['--seed', '--steps', '--radius', '--settlements', '--water-nodes', '--power-nodes', '--food-nodes', '--max-steps', '--tier', '--mode', '--save', '--load', '--replay', '--json', '--check', '--help'];
+    for (const f of flags) expect(out).toContain(f);
+  });
+});

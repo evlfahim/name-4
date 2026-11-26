@@ -33,7 +33,7 @@ npm run typecheck  # tsc --noEmit
 npm run cli -- --seed demo --steps 20 --check
 ```
 
-Useful flags: `--seed`, `--steps`, `--radius`, `--settlements`, `--water-nodes`, `--power-nodes`, `--food-nodes`, `--max-steps`, `--tier easy|normal|hard|extreme`, `--mode standard|drought-only|storm-only|leaderboard`, `--json`, `--check` (runs the game twice and verifies byte-identical snapshots).
+Useful flags: `--seed`, `--steps`, `--radius`, `--settlements`, `--water-nodes`, `--power-nodes`, `--food-nodes`, `--max-steps`, `--tier easy|normal|hard|extreme`, `--mode standard|drought-only|storm-only|leaderboard`, `--save`, `--load`, `--replay`, `--json`, `--check` (runs the game twice and verifies byte-identical snapshots).
 
 Example:
 
