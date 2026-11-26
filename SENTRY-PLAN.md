@@ -30,7 +30,7 @@ Core logic lives in packages/core as a pure, DOM-free module (createGame, step, 
 - [x] 2. Implement seeded PRNG and hex-grid model (axial coords, neighbors, distance) with unit tests
 - [x] 3. Implement procedural island generator (terrain, coast, settlements, resource nodes) with seed-stability tests
 - [x] 4. Implement resource model and flow simulation (rates, terrain loss, capacity, conservation invariants) with tests
-- [ ] 5. Implement survival systems (drought, storms, decay, shortages) as deterministic step functions with tests
+- [x] 5. Implement survival systems (drought, storms, decay, shortages) as deterministic step functions with tests
 - [ ] 6. Implement routing commands and game state machine (init/step/route/snapshot) with tests
 - [ ] 7. Build headless Node CLI to run a seeded game and print a score summary; verify determinism across runs
 - [ ] 8. Build web UI: hex canvas rendering, drag-to-route, resource inspector, event log, minimap

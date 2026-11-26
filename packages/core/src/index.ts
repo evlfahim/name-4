@@ -36,6 +36,9 @@ export {
   computeFlow,
   stepFlow,
 } from './flow';
+export { createSurvival, stepSurvival } from './survival';
+export type { SurvivalState, SurvivalEvent, SurvivalEventType, SurvivalOptions, SurvivalResult, DroughtState, StormState } from './survival';
+
 export type {
   ResourceType,
   Route,
