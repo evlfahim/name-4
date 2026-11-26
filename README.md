@@ -1,15 +1,32 @@
 # HexDrift
 
-A seeded, procedurally generated hex-grid island where you route **water**, **power**, and **food** to settlements while drought, storms, and decay pressure you to adapt. Logistics and survival in one loop.
+A seeded, procedurally generated hex-grid island where you route **water**, **power**, and **food** to settlements while drought, storms, and decay pressure you to adapt — logistics and survival in one loop.
 
-## Stack
+![HexDrift desktop](docs/screenshots/desktop.png)
+![HexDrift mobile](docs/screenshots/mobile.png)
 
-- TypeScript + Vite + Vitest (plain web, no paid services)
-- `packages/core` — pure, DOM-free simulation core (no imports from the UI)
-- `src/web` — thin canvas/SVG UI layer
-- `cli/` — headless Node runner
+## Why it's better than the alternatives
 
-## Run locally
+| Approach | What it lacks | HexDrift |
+| --- | --- | --- |
+| Generic hex puzzles | Static tile matching, no real resource flow | Real flow rates, distance/terrain loss, capacity limits, conservation invariants |
+| Pure logistics games | No survival pressure | Drought cycles, storms, settlement decay, worker shortages — routing choices cascade |
+| Procedural-generation demos | No replay or comparability | Deterministic seeds, replay from seed + action log, difficulty tiers and challenge modes |
+| Single-resource survival games | One-dimensional pressure | Three interdependent resources with trade-offs (power for pumps vs. food for workers) |
+
+## Features
+
+- Seeded procedural island generation (terrain, coast, settlements, resource nodes) with reproducible runs
+- Hex-grid routing of water/power/food with flow rates, distance/terrain loss, and capacity limits
+- Survival systems: drought cycles, storms, settlement decay, worker shortages, starvation/dehydration
+- Interactive UI: drag-to-route, resource inspector, event log, minimap, end-of-run score breakdown
+- Difficulty tiers (`easy`/`normal`/`hard`/`extreme`) and challenge modes (`standard`, `drought-only`, `storm-only`, `leaderboard`)
+- Save/load and replay of runs from seed + action log
+- Deterministic simulation core with unit-tested invariants (conservation of flow, no negative stock, stable ordering)
+
+## Install and run
+
+Requires Node.js (with npm).
 
 ```bash
 npm install
@@ -48,7 +65,7 @@ npx tsx cli/run.ts --seed demo --steps 30 --tier hard --mode drought-only --json
 - **Survival** — drought cycles, storms, settlement decay, and worker shortages are deterministic step functions.
 - **Game state machine** — `initGame` / `addRoute` / `applyRoute` / `removeRoute` / `stepGame` / `snapshot` / `restoreGame` / `gameScore`.
 - **Save/replay** — `serializeSave` / `deserializeSave` / `loadGame` / `replay` / `verifyReplay` / `saveAndVerify`; replay from seed + action log reproduces the final state.
-- **Difficulty & scoring** — tiers (`easy`/`normal`/`hard`/`extreme`), challenge modes (`standard`, `drought-only`, `storm-only`, `leaderboard`), and `scoreBreakdown` (4 components + grade).
+- **Difficulty & scoring** — tiers, challenge modes, and `scoreBreakdown` (4 components + grade).
 
 ## Turning packages/core into a plugin
 
