@@ -59,6 +59,9 @@ export type {
   StepOutcome,
 } from './game';
 
+export { serializeSave, deserializeSave, loadGame, replay, verifyReplay, saveAndVerify } from './save';
+export type { Action, SaveFile } from './save';
+
 export type {
   ResourceType,
   Route,
